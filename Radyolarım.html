@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Radyolarım</title>
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--tx:#1d1d1b;--mu:#6b6a65;--ac:#c2410c;--bd:#e3dfd6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161512;--card:#211f1b;--tx:#f1eee7;--mu:#a09b90;--ac:#fb923c;--bd:#35322b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#161512;--card:#211f1b;--tx:#f1eee7;--mu:#a09b90;--ac:#fb923c;--bd:#35322b;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;padding-bottom:110px}
+main{max-width:720px;margin:0 auto;padding:20px 16px}
+h1{font-size:1.5rem;margin:8px 0 4px}
+p.s{color:var(--mu);margin:0 0 18px;font-size:.9rem}
+.grid{display:grid;gap:10px}
+.r{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:12px}
+.r.on{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
+.pb{width:44px;height:44px;border-radius:50%;border:0;background:var(--ac);color:#fff;font-size:1.1rem;cursor:pointer;flex:none}
+.pb:disabled{background:var(--bd);color:var(--mu);cursor:not-allowed}
+.n{flex:1;min-width:0}
+.n b{display:block}
+.n small{color:var(--mu)}
+.ed{background:none;border:0;color:var(--mu);cursor:pointer;font-size:1rem;padding:6px}
+.u{display:none;margin-top:8px;width:100%}
+.u input{width:100%;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font-size:.85rem}
+.wrap{flex:1;min-width:0}
+.top{display:flex;align-items:center;gap:12px}
+#bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--bd);padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:12px}
+#np{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#np small{display:block;color:var(--mu)}
+#vol{width:110px;accent-color:var(--ac)}
+#stop{border:1px solid var(--bd);background:none;color:var(--tx);border-radius:8px;padding:8px 12px;cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+<h1>Radyolarım</h1>
+<p class="s">Bir radyoya dokun, çalsın. Adresi boş olanlar için ✎ simgesine basıp yayın adresini yapıştır; tarayıcında saklanır.</p>
+<div class="grid" id="list"></div>
+</main>
+<div id="bar">
+<div id="np">Bir radyo seç<small id="st"></small></div>
+<input id="vol" type="range" min="0" max="1" step="0.05" value="0.8" aria-label="Ses">
+<button id="stop">Durdur</button>
+</div>
+<audio id="a" preload="none"></audio>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.17/hls.min.js"></script>
+<script>
+var R=[
+{id:"uludag",n:"Uludağ FM",d:"Bursa",u:"https://radyo.yayin.com.tr:4260/stream"},
+{id:"trtspor",n:"TRT Spor",d:"Spor yayını",u:""},
+{id:"nagme",n:"TRT Nağme",d:"Türk sanat müziği",u:"https://rd-trtnagme.medya.trt.com.tr/master.m3u8"},
+{id:"trt1",n:"TRT Radyo 1",d:"Eğitim, kültür",u:"https://rd-trtradyo1.medya.trt.com.tr/master_128.m3u8"},
+{id:"trt3",n:"TRT Radyo 3",d:"Klasik, caz, dünya müziği",u:"https://rd-trtradyo3.medya.trt.com.tr/master.m3u8"},
+{id:"trtfm",n:"TRT FM",d:"Türkçe pop",u:"https://trt.radyotvonline.net/trt_fm.aac"},
+{id:"sputnik",n:"Sputnik",d:"Haber / talk",u:"https://icecast-rian.cdnvideo.ru/voicestm"},
+{id:"diyanet",n:"Diyanet Radyo",d:"",u:"https://eustr76.mediatriple.net/videoonlylive/mtikoimxnztxlive/broadcast_5e3c1171d7d2a.smil/mt.m3u8"},
+{id:"risalet",n:"Diyanet Risalet",d:"",u:"https://eustr76.mediatriple.net/videoonlylive/mtikoimxnztxlive/broadcast_5e3c1520b2626.smil/mt.m3u8"},
+{id:"kuran",n:"Diyanet Kuran",d:"",u:"https://eustr76.mediatriple.net/videoonlylive/mtikoimxnztxlive/broadcast_5e3c14192aa92.smil/mt.m3u8"},
+{id:"kral",n:"Kral Radyo",d:"",u:"https://dygmaster2c.radyotvonline.net/kralfm/5L4sW8NR8r2-179624370-10007.aac"},
+{id:"mgm",n:"MGM Radyo",d:"Meteoroloji",u:"https://radyo.yayin.com.tr:6227/stream"},
+{id:"erkam",n:"Erkam Radyo",d:"",u:"https://api-tv5.yayin.com.tr:8002/stream"},
+{id:"bbc",n:"BBC World Service",d:"İngilizce haber",u:"https://stream.live.vc.bbcmedia.co.uk/bbc_world_service"},
+{id:"npr",n:"NPR",d:"ABD, haber / talk",u:"https://npr-ice.streamguys1.com/live.mp3"}
+];
+var a=document.getElementById("a"),hls=null,cur=null,L=document.getElementById("list");
+function ld(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function sv(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function url(r){return ld("u:"+r.id)||r.u}
+function say(t,s){document.getElementById("np").firstChild.nodeValue=t;document.getElementById("st").textContent=s||""}
+function draw(){
+L.innerHTML="";
+R.forEach(function(r){
+var d=document.createElement("div");d.className="r"+(cur===r.id?" on":"");
+var w=document.createElement("div");w.className="wrap";
+var t=document.createElement("div");t.className="top";
+var b=document.createElement("button");b.className="pb";b.textContent=cur===r.id?"■":"▶";b.disabled=!url(r);b.onclick=function(){cur===r.id?stop():play(r)};
+var n=document.createElement("div");n.className="n";n.innerHTML="<b></b><small></small>";n.firstChild.textContent=r.n;n.lastChild.textContent=url(r)?r.d:"Yayın adresi gerekli";
+var e=document.createElement("button");e.className="ed";e.textContent="✎";e.title="Yayın adresi";
+var u=document.createElement("div");u.className="u";var i=document.createElement("input");i.placeholder="https://... .mp3 / .aac / .m3u8";i.value=url(r);u.appendChild(i);
+e.onclick=function(){u.style.display=u.style.display==="block"?"none":"block"};
+i.onchange=function(){sv("u:"+r.id,i.value.trim());draw()};
+t.appendChild(b);t.appendChild(n);t.appendChild(e);w.appendChild(t);w.appendChild(u);d.appendChild(w);L.appendChild(d)})}
+function play(r){
+stop(true);cur=r.id;var s=url(r);say(r.n,"Bağlanıyor…");
+if(/\.m3u8/.test(s)&&!a.canPlayType("application/vnd.apple.mpegurl")&&window.Hls&&Hls.isSupported()){
+hls=new Hls();hls.loadSource(s);hls.attachMedia(a);
+hls.on(Hls.Events.ERROR,function(_,x){if(x.fatal)say(r.n,"Yayın açılamadı. Adresi kontrol et.")})}
+else{a.src=s}
+a.play().then(function(){say(r.n,"Canlı")}).catch(function(){say(r.n,"Yayın açılamadı. Adresi kontrol et.")});
+draw()}
+function stop(q){
+if(hls){hls.destroy();hls=null}
+a.pause();a.removeAttribute("src");a.load();
+if(!q){cur=null;say("Bir radyo seç","");draw()}}
+a.onerror=function(){if(cur)say(document.querySelector(".r.on b").textContent,"Yayın açılamadı. Adresi kontrol et.")};
+document.getElementById("stop").onclick=function(){stop()};
+document.getElementById("vol").oninput=function(){a.volume=this.value};
+a.volume=0.8;draw();
+</script>
+</body>
+</html>
